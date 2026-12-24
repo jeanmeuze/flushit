@@ -1,0 +1,10 @@
+#wrap { background: #0a0820; }
+#order { background: #ffd21f; border-color: #fff0a0; box-shadow: 0 3px 0 #c79a00; }
+#flush { position: relative; overflow: hidden; font-size: 17px; padding: 12px 20px; min-width: 170px; }
+#flush span { position: relative; }
+#flush:disabled { opacity: 1; color: #7d6340; }
+#flush i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #7fdcff; }
+#flush:not(:disabled) { cursor: pointer; animation: klaar .5s infinite alternate; }
+#flush:not(:disabled) i { background: #ff7ac0; }
+@keyframes klaar { to { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { #flush:not(:disabled) { animation: none; } }

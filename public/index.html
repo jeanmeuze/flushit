@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flush it! · Riool Rodeo</title>
+  <meta name="description" content="Raas op een vliegende wc door de buis, ontwijk ratten en vetbergen, en spoel door.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/arcade.css">
+  <link rel="stylesheet" href="/css/rodeo.css">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body class="game">
+  <div id="wrap">
+    <div class="hud">
+      <div class="chip"><small>Score</small><b id="score">0</b></div>
+      <div class="chip"><small>Afstand</small><b id="dist">0 m</b></div>
+      <div class="chip"><small>Levens</small><b id="lives">3</b></div>
+      <div class="chip" id="order" hidden><small>Klant bestelt</small><b id="orderName"></b></div>
+      <span class="sp"></span>
+      <button id="retry" hidden>Opnieuw</button><button id="mute"></button>
+    </div>
+    <div class="corner"><button id="flush" disabled><i id="fill"></i><span>Doorspoelen</span></button></div>
+    <div id="toast"></div>
+    <div id="overlay" class="on"><div class="panel"><h1>Riool Rodeo</h1><p>Laden…</p></div></div>
+  </div>
+  <script type="module" src="/js/rodeo.js"></script>
+</body>
+</html>
