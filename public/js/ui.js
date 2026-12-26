@@ -35,23 +35,31 @@ export function popText(stage, pos, text, cls = "") {
   stage.host.append(e); setTimeout(() => e.remove(), 1100);
 }
 
+// Vinger als hoofdbediening = mobiel (gsm, tablet); muis of trackpad = PC, ook een laptop met touchscreen.
+const platform = matchMedia("(pointer: coarse)").matches ? "mobile" : "pc";
+
 export async function scoreboard(score) {
   const s = Math.max(0, Math.round(score));
-  if (score !== undefined && s > 0) await api("/api/scores", { score: s });
+  if (score !== undefined && s > 0) await api("/api/scores", { score: s, platform });
   return api("/api/scores");
 }
 
-export function boardHtml(rows) {
-  if (!rows.length) return `<p class="vm-muted">Nog geen scores. Jij kunt de eerste zijn.</p>`;
+// Het bord van je eigen toestel staat eerst.
+export function boardHtml(boards) {
+  const order = platform === "pc" ? ["pc", "mobile"] : ["mobile", "pc"];
+  return `<div class="boards">${order.map((p) => `<section><h3>${{ pc: "PC", mobile: "Mobiel" }[p]}</h3>${listHtml(boards[p])}</section>`).join("")}</div>`;
+}
+function listHtml(rows) {
+  if (!rows.length) return `<p class="vm-muted">Nog geen scores op dit bord.</p>`;
   return `<ol class="board">${rows.map((r) => `<li class="${r.me ? "me" : ""}"><span>${esc(r.name)}</span><b>${num(r.score)}</b></li>`).join("")}</ol>`;
 }
 
 export async function endScreen({ title, text, score, again }) {
   overlay(`<h1>${title}</h1><p>${text}</p><div class="bigscore">${num(score)}</div>
-    <div id="board"><p class="vm-muted">Score bewaren…</p></div>
-    <div class="row"><button class="big" id="again">Nog eens</button></div>`);
+    <div class="row"><button class="big" id="again">Nog eens</button></div>
+    <div id="board"><p class="vm-muted">Score bewaren…</p></div>`);
   $("#again").onclick = () => { overlay(); again(); };
-  try { const rows = await scoreboard(score); const b = $("#board"); if (b) b.innerHTML = boardHtml(rows); }
+  try { const boards = await scoreboard(score); const b = $("#board"); if (b) b.innerHTML = boardHtml(boards); }
   catch { const b = $("#board"); if (b) b.innerHTML = `<p class="vm-muted">Je score kon niet bewaard worden. Controleer je verbinding.</p>`; }
 }
 
