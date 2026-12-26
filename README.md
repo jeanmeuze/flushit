@@ -17,8 +17,8 @@ Open http://localhost:3000. Lokaal draait een tijdelijke database in het geheuge
 
 - `public/`: het spel (three.js via jsDelivr, geen buildstap).
 - `api/player.js`: bij het eerste bezoek kiest de speler een naam. Een willekeurige sleutel in een HttpOnly-cookie herkent de browser daarna; de database bewaart alleen de hash. Er is geen wachtwoord: een andere browser is een andere speler.
-- `api/scores.js`: top 10, met enkel de beste score per speler.
-- `scripts/migrate.mjs`: maakt bij elke build de tabellen aan in Neon.
+- `api/scores.js`: de 10 beste scores ooit. Elke gespeelde score telt, dus een speler kan er meermaals in staan.
+- `scripts/migrate.mjs`: maakt bij elke build de tabellen aan in Neon en werkt ze bij.
 
 ## Hosting
 

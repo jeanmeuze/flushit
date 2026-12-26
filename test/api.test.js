@@ -25,13 +25,28 @@ test("nieuwe speler geeft naam in en wordt daarna herkend", async () => {
 test("ongeldige namen worden geweigerd", async () => {
   for (const name of ["", "a", "   ", "x".repeat(21), 5, null]) assert.equal((await player.POST(req({ name }))).status, 400);
 });
-test("enkel de beste score telt en de eigen rij is gemarkeerd", async () => {
+test("elke score telt en alle eigen rijen zijn gemarkeerd", async () => {
   const a = await join("Anna"), b = await join("Bram");
   for (const score of [500, 200]) assert.equal((await scores.POST(req({ score }, a))).status, 200);
   await scores.POST(req({ score: 900 }, b));
-  assert.deepEqual(await top(a), [{ name: "Bram", score: 900, me: false }, { name: "Anna", score: 500, me: true }]);
-  await scores.POST(req({ score: 1000 }, a));
-  assert.equal((await top(a))[0].score, 1000);
+  assert.deepEqual(await top(a), [{ name: "Bram", score: 900, me: false }, { name: "Anna", score: 500, me: true }, { name: "Anna", score: 200, me: true }]);
+});
+test("een speler met de 10 beste scores staat 10 keer op het bord", async () => {
+  const c = await join("Kampioen");
+  for (let i = 0; i < 11; i++) await scores.POST(req({ score: 1000 + i }, c));
+  const rows = await top(c);
+  assert.deepEqual(rows.map((r) => r.score), [1010, 1009, 1008, 1007, 1006, 1005, 1004, 1003, 1002, 1001]);
+  assert.ok(rows.every((r) => r.name === "Kampioen" && r.me));
+});
+test("een database met één score per speler wordt bijgewerkt zonder scores te verliezen", async () => {
+  const old = new PGlite();
+  await old.exec(`CREATE TABLE players (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, name TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+    CREATE TABLE scores (player_id BIGINT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE, score INTEGER NOT NULL CHECK (score >= 0), created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+    INSERT INTO players (token_hash, name) VALUES ('a', 'Anna'), ('b', 'Bram');
+    INSERT INTO scores (player_id, score) VALUES (1, 500), (2, 900);`);
+  for (let i = 0; i < 2; i++) for (const s of SCHEMA) await old.exec(s);
+  await old.exec("INSERT INTO scores (player_id, score) VALUES (1, 700)");
+  assert.deepEqual((await old.query("SELECT player_id, score FROM scores ORDER BY score")).rows, [{ player_id: 1, score: 500 }, { player_id: 1, score: 700 }, { player_id: 2, score: 900 }]);
 });
 test("score zonder naam of met onzin wordt geweigerd", async () => {
   assert.equal((await scores.POST(req({ score: 5 }))).status, 401);
