@@ -1,5 +1,20 @@
 #wrap { background: #0a0820; }
 #order { background: #ffd21f; border-color: #fff0a0; box-shadow: 0 3px 0 #c79a00; }
+#order { display: flex; align-items: center; gap: 8px; }
+#order img { width: 44px; height: 44px; margin: -4px 0 -4px -4px; }
+/* opdracht: glijdt van rechts naar links door het midden en vertraagt even */
+#mission { position: absolute; left: 0; right: 0; top: 46%; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 12px; pointer-events: none; opacity: 0; }
+#mission img { width: clamp(84px, 15vw, 150px); aspect-ratio: 1; }
+#mission b { font-size: clamp(30px, 6vw, 60px); font-weight: 900; line-height: 1; color: #ffe14a; letter-spacing: -.02em; -webkit-text-stroke: 8px #0f3d75; paint-order: stroke fill; }
+#mission.on { animation: missie 2s linear both; }
+@keyframes missie {
+  0% { opacity: 0; transform: translate(70%, -50%); animation-timing-function: cubic-bezier(.1, .7, .3, 1); }
+  22% { opacity: .92; transform: translate(4%, -50%); }
+  75% { opacity: .92; transform: translate(-4%, -50%); animation-timing-function: cubic-bezier(.7, 0, .9, .3); }
+  100% { opacity: 0; transform: translate(-70%, -50%); }
+}
+@keyframes missie-rustig { 0%, 100% { opacity: 0; transform: translateY(-50%); } 15%, 80% { opacity: .92; transform: translateY(-50%); } }
+@media (prefers-reduced-motion: reduce) { #mission.on { animation-name: missie-rustig; } }
 #flush { position: relative; overflow: hidden; font-size: 17px; padding: 12px 20px; min-width: 170px; }
 #flush span { position: relative; }
 #flush:disabled { opacity: 1; color: #7d6340; }

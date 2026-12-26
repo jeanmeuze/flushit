@@ -19,6 +19,12 @@ export function toast(text, ms = 1500) {
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), ms);
 }
 
+// Opdracht die even door het midden van het beeld glijdt; blokkeert geen bediening.
+export function mission(icon, text) {
+  const m = $("#mission"); m.classList.remove("on"); if (!text) return;
+  $("img", m).src = icon; $("b", m).textContent = text; void m.offsetWidth; m.classList.add("on");
+}
+
 // Zwevende tekst op een 3D-positie
 export function popText(stage, pos, text, cls = "") {
   const v = pos.clone().project(stage.camera);

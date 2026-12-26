@@ -6,7 +6,8 @@ import { M, G, add, product, tor, cyl, ball, bake, mat, rbox } from "./models.js
 import { loodgieter, rat, vetberg } from "./characters.js";
 import { bubble, bubbleTime, bubbleBend } from "./bubble.js";
 import { PRODUCTS } from "./products.js";
-import { $, esc, num, overlay, toast, popText, sfx, music, endScreen, scoreboard, boardHtml } from "./ui.js";
+import { productIcons } from "./icons.js";
+import { $, esc, num, overlay, toast, mission, popText, sfx, music, endScreen, scoreboard, boardHtml } from "./ui.js";
 import { askName, currentName } from "./player.js";
 
 const stage = createStage($("#wrap"), { fov: 68, minH: 52, bloom: 0.42, threshold: 1.05, radius: 0.5, shadows: false, vig: 0.4, env: 0.38, far: 260 });
@@ -38,6 +39,8 @@ const gate = (() => {
 })();
 const low = (() => { const g = G(); add(g, tor(5.55, 0.42, Math.PI * 2, 80), M.copper); for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; add(g, cyl(0.52, 0.52, 0.7, 20), i % 2 ? M.yellow : M.black, Math.sin(a) * 5.55, -Math.cos(a) * 5.55, 0, 0, 0, a + Math.PI / 2); } add(g, tor(5.1, 0.05, Math.PI * 2, 80), glowC(2.4, 1.6, 0.2), 0, 0, 0.3); return bake(g); })();
 
+const icons = productIcons(Object.keys(PRODUCTS));
+
 // ---------- toestand ----------
 const g = { on: false, d: 0, sp: 26, a: 0, va: 0, cam: 0, h: 0, vh: 0, score: 0, lives: 3, tank: 0, turbo: 0, magnet: 0, shield: 0, safe: 0, objs: [], next: 60, zone: 0, order: null, streak: 0, crash: 0 };
 window.__game = g;
@@ -48,14 +51,14 @@ function spawn(kind, d, a, extra = {}) {
   else if (kind === "vet") { m = vetberg(); m.scale.setScalar(1.45); rho = 4.7; }
   else if (kind === "rat") { m = rat(); m.scale.setScalar(1.05); rho = 5.2; }
   else if (kind === "gate") { m = gate.clone(); rho = 0; } else if (kind === "low") { m = low.clone(); rho = 0; }
-  else { m = bubble(kind === "order" ? extra.id : { eend: "eend", magneet: "ontstopper", boost: "boiler" }[kind], rand(6)); m.scale.setScalar(kind === "order" ? 1.75 : 1.25); rho = 4.1; }
+  else { m = bubble(kind === "order" ? extra.id : { eend: "eend", magneet: "ontstopper", boost: "boiler" }[kind], rand(6), kind === "order" ? 0.95 : 0.8); m.scale.setScalar(kind === "order" ? 1.9 : 1.25); rho = 4.1; }
   world.add(m); g.objs.push({ kind, d, a, rho, m, w: 0, ph: rand(6), ...extra });
 }
 function pattern() {
   const d = g.next, lvl = Math.min(1, g.d / 2600), r = Math.random(), a = g.a + rand(-1.6, 1.6);
   if (g.nextOrder < d) {
     const ids = Object.keys(PRODUCTS).sort(() => Math.random() - 0.5).slice(0, 3), id = pick(ids), a0 = rand(6.28); g.order = { id, d: d + 45 };
-    ids.forEach((q, i) => spawn("order", d + 45, a0 + (i * Math.PI * 2) / 3, { id: q, right: q === id })); toast("BESTELLING!", 1100); sfx.merge(6); g.nextOrder = d + 420; g.next += 85; return;
+    ids.forEach((q, i) => spawn("order", d + 45, a0 + (i * Math.PI * 2) / 3, { id: q, right: q === id })); mission(icons[id], `Pak ${PRODUCTS[id].the} ${PRODUCTS[id].name.toLowerCase()}!`); sfx.merge(6); g.nextOrder = d + 420; g.next += 85; return;
   }
   if (r < 0.2) { const w = rand(-0.14, 0.14); for (let i = 0; i < 12; i++) spawn("drop", d + i * 3.4, a + w * i); g.next += 48; }
   else if (r < 0.42) { const n = 1 + Math.floor(rand(1 + lvl * 3)); for (let i = 0; i < n; i++) spawn("vet", d, a + (i * Math.PI * 2) / Math.max(3, n + 0.6)); for (let i = 0; i < 5; i++) spawn("drop", d - 8 + i * 4, a + Math.PI / Math.max(3, n + 0.6)); g.next += 34; }
@@ -68,11 +71,11 @@ function pattern() {
 function clear() { g.objs.forEach((o) => world.remove(o.m)); g.objs = []; }
 function start() {
   clear(); Object.assign(g, { on: true, d: 0, sp: 27, a: 0, va: 0, h: 0, vh: 0, score: 0, lives: 3, tank: 0, turbo: 0, magnet: 0, shield: 0, safe: 1, next: 70, nextOrder: 260, zone: 0, order: null, streak: 0, crash: 0 });
-  hero.visible = shadow.visible = true; $("#retry").hidden = false; overlay(); hud(); toast(ZONES[0].name);
+  hero.visible = shadow.visible = true; $("#retry").hidden = false; overlay(); mission(); hud(); toast(ZONES[0].name);
 }
 function hud() {
   $("#score").textContent = num(g.score); $("#dist").textContent = num(g.d) + " m"; $("#lives").textContent = g.lives; $("#fill").style.width = (g.turbo > 0 ? (g.turbo / 4) * 100 : (g.tank / 25) * 100) + "%"; $("#flush").disabled = g.tank < 25 || g.turbo > 0;
-  $("#order").hidden = !g.order; if (g.order) $("#orderName").textContent = PRODUCTS[g.order.id].name;
+  $("#order").hidden = !g.order; if (g.order && $("#orderName").textContent !== PRODUCTS[g.order.id].name) { $("#orderName").textContent = PRODUCTS[g.order.id].name; $("#orderIcon").src = icons[g.order.id]; }
 }
 const at = (o) => o.m.getWorldPosition(new THREE.Vector3());
 const boost = () => { if (!g.on || g.tank < 25 || g.turbo > 0) return; g.tank = 0; turbo(); };
@@ -83,7 +86,7 @@ function hurt(o) {
   if (g.turbo > 0) { smash(o, 250); return true; } if (g.safe > 0) return false;
   if (g.shield > 0) { g.shield = 0; g.safe = 1.2; sfx.quack(); toast("Kwak! Gered.", 1000); smash(o, 50); return true; }
   g.lives--; g.safe = 1.7; g.streak = 0; stage.shake = 0.7; g.sp *= 0.72; sfx.hurt(); parts.burst(hero.position, 60, [0xffffff, 0x7fe3ff, 0xff6040], { speed: 10, size: 0.2, life: 1 }); toast(pick({ vet: ["Vettig!", "Vastgeplakt!"], rat: ["Gebeten!", "Ratjetoe!"], gate: ["Op het rooster!"], low: ["Springen!", "Au, koper!"] }[o.kind]), 1100);
-  if (g.lives <= 0) { g.on = false; g.crash = 1; sfx.lose(); g.order = null; const d = g.d, s = g.score; setTimeout(() => g.on ? scoreboard(s).catch(() => {}) : endScreen({ title: "Doorgetrokken!", text: `Je haalde ${num(d)} meter, tot in zone “${ZONES[g.zone % 5].name}”.`, score: s, again: start }), 1500); }
+  if (g.lives <= 0) { g.on = false; g.crash = 1; sfx.lose(); g.order = null; mission(); const d = g.d, s = g.score; setTimeout(() => g.on ? scoreboard(s).catch(() => {}) : endScreen({ title: "Doorgetrokken!", text: `Je haalde ${num(d)} meter, tot in zone “${ZONES[g.zone % 5].name}”.`, score: s, again: start }), 1500); }
   hud(); return true;
 }
 function meet(o) {
@@ -132,6 +135,7 @@ stage.update = (dt) => {
     if (g.magnet > 0 && o.kind === "drop" && z > -26 && z < 2) { o.a += wrap(g.a - o.a) * Math.min(1, dt * 7); o.up = damp(o.up || 0, g.h, 7, dt); }
     if (o.kind === "rat") { rho += Math.abs(Math.sin(tt * 9 + o.ph)) * -0.25; o.m.rotation.set(0, o.w * 0.9, o.a + Math.sin(tt * 14 + o.ph) * 0.09, "ZYX"); }
     else if (o.kind === "vet") { const q = Math.sin(tt * 4 + o.ph) * 0.07; o.m.scale.set(1.45 + q, 1.45 - q, 1.45); o.m.rotation.z = o.a; }
+    else if (o.kind === "order") { o.m.rotation.z = g.cam; o.m.userData.model.rotation.y = Math.sin(tt * 2 + o.ph) * 0.3; } // altijd rechtop in beeld
     else { o.m.rotation.z = o.a; if (o.m.userData.model) o.m.userData.model.rotation.y = Math.sin(tt * 2 + o.ph) * 0.6; else if (o.kind === "drop") o.m.rotation.y = tt * 3; }
     o.m.position.set(Math.sin(o.a) * rho, -Math.cos(o.a) * rho, z);
     if (g.on && !o.met && z > -0.9) { o.met = z > 0.9; if (meet(o)) { if (o.kind === "gate" || o.kind === "low") o.met = true; if (!("gate low".includes(o.kind)) || g.turbo > 0) { world.remove(o.m); g.objs.splice(g.objs.indexOf(o), 1); continue; } } }
@@ -162,7 +166,7 @@ stage.start();
 // ---------- startscherm ----------
 async function intro(name) {
   overlay(`<h1>Riool Rodeo</h1><p>${name ? `Dag <b>${esc(name)}</b>! ` : ""}Je wc is op hol geslagen. Draai de hele buis rond, spring over ratten en koper, en ontwijk de vetbergen.</p>
-    <ul><li><b>Sturen:</b> sleep links of rechts, of gebruik de pijltjes.</li><li><b>Springen:</b> tik, veeg omhoog of druk op spatie.</li><li><b>Doorspoelen:</b> verzamel 25 druppels en knal overal door.</li><li><b>Bestelling:</b> pak het product dat de klant vraagt.</li></ul>
+    <ul><li><b>Sturen:</b> sleep links of rechts, of gebruik de pijltjes.</li><li><b>Springen:</b> tik, veeg omhoog of druk op spatie.</li><li><b>Doorspoelen:</b> verzamel 25 druppels en knal overal door.</li><li><b>Bestelling:</b> pak wat in beeld verschijnt: kraan, wc, bad, douche of radiator.</li></ul>
     <div class="row"><button class="big" id="go">Doortrekken</button>${name ? '<button class="ghost" id="rename">Naam wijzigen</button>' : ""}</div>
     <h2>Topscores</h2><div id="board"><p class="vm-muted">Laden…</p></div>`);
   $("#go").onclick = start;

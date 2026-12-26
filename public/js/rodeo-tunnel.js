@@ -12,7 +12,7 @@ THREE.ShaderChunk.project_vertex = `
   mvPosition = modelViewMatrix * mvPosition;
   mvPosition.xy += uBend * mvPosition.z * mvPosition.z;
   gl_Position = projectionMatrix * mvPosition;`;
-for (const k of ["basic", "standard", "physical"]) THREE.ShaderLib[k].uniforms.uBend = { value: bend };
+for (const k of ["basic", "standard", "physical", "toon"]) THREE.ShaderLib[k].uniforms.uBend = { value: bend };
 
 export const ZONES = [
   { name: "Het Riool", a: 0x0d3b45, b: 0x2bff9e, c: 0x9dff3a, glow: 0x0f7a5e },
